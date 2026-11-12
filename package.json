@@ -14,5 +14,6 @@
     "sheets:test": "node --env-file-if-exists=.env eval/sheets-check.js",
     "ping": "node --env-file-if-exists=.env eval/ping.js",
     "models": "node --env-file-if-exists=.env eval/models.js"
-  }
+  },
+  "license": "MIT"
 }
