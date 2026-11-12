@@ -1,0 +1,25 @@
+{
+  "_note": "本番で有料プランを使った場合の試算用の単価(USD)。確認日 2026-11-06。料金は変わるので、提案書に載せる直前に各公式ページで再確認してください。無料枠で動かしていても、この単価で費用を試算します。",
+  "currency": "USD",
+  "llm": {
+    "model": "Groq openai/gpt-oss-20b",
+    "inputPerMillionTokens": 0.10,
+    "outputPerMillionTokens": 0.50,
+    "source": "https://groq.com/pricing (2026-11-06確認)。注意: 別の掲載では入力0.075/出力0.30。差は予約1件あたり0.0001ドル未満なので、高いほうを採用"
+  },
+  "stt": {
+    "service": "Google Cloud Speech-to-Text V2 標準",
+    "perMinute": 0.016,
+    "source": "https://cloud.google.com/speech-to-text/pricing (月50万分まで。2026-11-06確認)"
+  },
+  "tts": {
+    "service": "Google Cloud Text-to-Speech Chirp 3: HD",
+    "perMillionChars": 30,
+    "source": "https://cloud.google.com/text-to-speech/pricing (2026-11-06確認)。Neural2なら16、Standard/WaveNetなら4"
+  },
+  "telephony": {
+    "service": "Twilio 日本の市外局番番号への着信",
+    "perMinute": 0.01,
+    "source": "https://www.twilio.com/voice/pricing/jp (2026-11-06確認)。別途、番号の月額が必要(掲載が4.75ドル/月と20ドル/月で食い違うため未確定)"
+  }
+}

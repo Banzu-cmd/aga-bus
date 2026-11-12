@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>阿賀町 AIバス 予約デモ</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <h1>阿賀町 AIバス 予約デモ</h1>
+    <span id="modeBadge" class="badge">読み込み中…</span>
+    <button type="button" id="keyChange" class="keychange" hidden>APIキーを変更・消去</button>
+  </header>
+
+  <div id="keyScreen" class="keyscreen" role="dialog" aria-modal="true" aria-labelledby="keyTitle" hidden>
+    <div class="keycard">
+      <h2 id="keyTitle">はじめに:AIのAPIキーを入力してください</h2>
+      <p>この予約デモは、話した内容から「氏名・出発地・目的地・日時」を取り出すために、AIのAPIキー(<strong>ご自身で発行したもの</strong>)を使います。</p>
+
+      <fieldset class="providers">
+        <legend>AIの提供元</legend>
+        <label><input type="radio" name="provider" value="groq" checked /> Groq(おすすめ・無料枠あり・速い)</label>
+        <label><input type="radio" name="provider" value="gemini" /> Google Gemini</label>
+      </fieldset>
+
+      <label for="keyInput" class="keylabel">APIキー</label>
+      <input id="keyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここに貼り付け" />
+      <label class="inline"><input type="checkbox" id="keyShow" /> キーを表示する</label>
+      <p id="keyMsg" class="keymsg" aria-live="polite"></p>
+
+      <div class="keybtns">
+        <button type="button" id="keyGo" class="call">確認して始める</button>
+        <button type="button" id="keyServer" class="sub" hidden>このパソコンに設定済みのキーを使う</button>
+        <button type="button" id="keyMock" class="sub">キーなしで試す(簡易版・AIなし)</button>
+      </div>
+
+      <ul class="keynotes">
+        <li>キーは、このタブのメモリ(タブを閉じると消えます)と、通話中のサーバーのメモリにだけ置きます。ファイルには保存せず、ログにも出しません。</li>
+        <li>他人と共有する画面や、録画・スクリーンショットには、キーを映さないでください(入力欄は伏せ字です)。</li>
+        <li>キーの発行: <a href="https://console.groq.com" target="_blank" rel="noopener noreferrer">Groq コンソール</a> / <a href="https://aistudio.google.com" target="_blank" rel="noopener noreferrer">Google AI Studio</a></li>
+        <li>簡易版は決まった言い回ししか読めません。画面と保存の流れの確認用です。</li>
+      </ul>
+    </div>
+  </div>
+
+  <main>
+    <section class="panel" id="callPanel">
+      <h2>電話(通話)</h2>
+      <div class="serialbox">
+        <label for="serialInput">シリアルコード(町民の方のみ・任意)</label>
+        <div class="serialrow">
+          <input id="serialInput" type="text" placeholder="例: AGA-1001-DEMO" autocomplete="off" />
+          <span id="fareBadge" class="fare tourist">観光料金</span>
+        </div>
+        <p id="serialNote" class="note">コードなし → 観光料金。役場で発行されたコードを入れると日常料金になります。(デモ用コード: AGA-1001-DEMO)</p>
+      </div>
+      <div class="callbar">
+        <button id="callBtn" class="call">電話をかける</button>
+        <div id="status" class="status" aria-live="polite">待機中</div>
+      </div>
+      <div id="log" class="log" aria-live="polite"></div>
+      <form id="typeForm" class="typebox" autocomplete="off">
+        <input id="typeInput" type="text" placeholder="マイクが使えないときは、ここに文字で入力" disabled />
+        <button type="submit" disabled id="typeBtn">送信</button>
+      </form>
+      <p id="micNote" class="note"></p>
+      <div class="diag">
+        <button type="button" id="diagBtn">マイクを診断する(通話の前に)</button>
+        <div id="meter"><div id="meterBar"></div></div>
+        <pre id="diagLog"></pre>
+      </div>
+    </section>
+
+    <section class="panel" id="dataPanel">
+      <div class="rowhead">
+        <h2>予約データ(自動で保存された内容)</h2>
+        <span>
+          <a id="sheetLink" href="#" class="csv" target="_blank" rel="noopener" style="display:none">スプレッドシートを開く</a>
+          <a href="/api/bookings.csv" class="csv">CSVで保存</a>
+        </span>
+      </div>
+      <p id="sheetStatus" class="note"></p>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr><th>受付</th><th>氏名</th><th>出発地</th><th>目的地</th><th>希望日時</th><th>料金区分</th><th>運賃</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" class="note">まだ予約はありません。左の「電話をかける」を押してください。</p>
+      </div>
+
+      <h2>この通話の使用量(提案書の費用計算用)</h2>
+      <div id="usage" class="usage"><p class="note">通話を始めると表示されます。</p></div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

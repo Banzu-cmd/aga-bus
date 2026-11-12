@@ -1,0 +1,18 @@
+{
+  "name": "aga-bus-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "阿賀町 AIデマンドバス予約システム プロトタイプ(音声→予約データ保存まで)。外部パッケージ不要。",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "test": "node --test",
+    "eval": "node --env-file-if-exists=.env eval/run.js",
+    "sheets:test": "node --env-file-if-exists=.env eval/sheets-check.js",
+    "ping": "node --env-file-if-exists=.env eval/ping.js",
+    "models": "node --env-file-if-exists=.env eval/models.js"
+  }
+}
