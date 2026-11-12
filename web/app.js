@@ -67,6 +67,7 @@ async function api(path, opts) {
 const STORE_KEY = 'aga.llmChoice';
 let llmChoice = null; // { mode: 'user'|'server'|'mock', provider?, apiKey? }
 let serverKeyAvailable = false;
+let hostedDemo = false;
 
 function loadChoice() {
   try { return JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null'); } catch { return null; }
@@ -85,6 +86,8 @@ function showKeyScreen(msg = '') {
   $('keyScreen').hidden = false;
   document.querySelector('main').inert = true;
   $('keyServer').hidden = !serverKeyAvailable;
+  $('keyServer').textContent = hostedDemo ? '運営のデモ用キーで試す(キー入力なし・回数制限あり)' : 'このパソコンに設定済みのキーを使う';
+  $('hostedNote').hidden = !hostedDemo;
   $('keyMsg').textContent = msg;
   $('keyMsg').className = 'keymsg';
   $('keyInput').value = '';
@@ -442,6 +445,7 @@ $('diagBtn').addEventListener('click', runMicDiag);
   try {
     const cfg = await api('/api/config');
     serverKeyAvailable = !!cfg.serverKey;
+    hostedDemo = !!cfg.hosted;
     const saved = loadChoice();
     if (saved && (saved.mode === 'mock' || (saved.mode === 'server' && serverKeyAvailable) || (saved.mode === 'user' && saved.apiKey))) {
       applyChoice(saved, saved.mode === 'server' ? cfg.model : undefined);
