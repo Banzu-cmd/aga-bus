@@ -2,7 +2,13 @@
 // AIが「決めつけ」で埋めた項目を取り除き、聞き返しに回す。
 
 const GENERIC_SUFFIX = /(病院|医院|クリニック|診療所|駅|役場|支所|酒造|温泉|センター)$/;
-const PERIOD_WORDS = /(午前|午後|朝|昼|正午|夕|夜|晩|深夜|未明|AM|PM|am|pm)/;
+// ひらがなの「あさ」は「あさって」、「よる」は「〜による」と紛れるため入れない
+const PERIOD_WORDS = /(午前|午後|朝|昼|正午|夕|夜|晩|深夜|未明|ごぜん|ごご|ゆうがた|おひる|AM|PM|am|pm)/;
+
+const DIGITS = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+const KANA = { いち: 1, に: 2, さん: 3, よ: 4, ご: 5, ろく: 6, しち: 7, なな: 7, はち: 8, く: 9 };
+// 「10時」「十時」「じゅうじ」。「10時間」「さんじゅう」「くじら」は時刻ではないので除く
+const CLOCK = /(\d{1,2})\s*時(?!間)|(二?十)?([一二三四五六七八九])?時(?!間)|(に?じゅう)?(いち|に|さん|よ|ご|ろく|しち|なな|はち|く)?じ(?!ゅ|ら|かん)/g;
 
 /** 全角数字などを半角に */
 const norm = (s) => String(s ?? '').normalize('NFKC');
@@ -19,14 +25,34 @@ function groundedPlace(value, text, places) {
   return stem.length >= 2 && stem !== p.name && t.includes(norm(stem));
 }
 
+/** 発話の中で最後に言われた時刻(言い直しは後のほうが正しい)。なければ null */
+function lastClock(text) {
+  let last = null;
+  for (const m of norm(text).matchAll(CLOCK)) {
+    const [, num, kanjiTen, kanjiOne, kanaTen, kanaOne] = m;
+    const ten = kanjiTen ?? kanaTen;
+    if (!num && !ten && !kanjiOne && !kanaOne) continue; // 「何時」「同じ」など
+    const tens = !ten ? 0 : /^[二に]/.test(ten) ? 20 : 10;
+    const hour = num ? Number(num) : tens + (DIGITS[kanjiOne] ?? KANA[kanaOne] ?? 0);
+    last = { hour, index: m.index, length: m[0].length };
+  }
+  return last;
+}
+
 /** 午前/午後が分からない「10時」を、日時として確定させていないか */
 function ambiguousClock(text) {
+  if (PERIOD_WORDS.test(norm(text))) return false;
+  const clock = lastClock(text);
+  return !!clock && clock.hour >= 1 && clock.hour <= 12; // 13時以降の24時間表記は曖昧ではない
+}
+
+/** 時刻の前後を、読点・空白までひとまとまりで取り出す(「明日の10時に」) */
+function clockPhrase(text) {
   const t = norm(text);
-  if (PERIOD_WORDS.test(t)) return false;
-  const m = t.match(/(\d{1,2})\s*時/);
-  if (!m) return false;
-  const h = Number(m[1]);
-  return h >= 1 && h <= 12; // 13時以降の24時間表記は曖昧ではない
+  const { index, length } = lastClock(text);
+  const before = t.slice(0, index).match(/[^\s、。]*$/)[0];
+  const after = t.slice(index + length).match(/^[^\s、。]*/)[0];
+  return before + t.slice(index, index + length) + after;
 }
 
 /** AIの出力が別表記とぴったり同じなら、地名リストの正式名称に直す(「麒麟山」→「麒麟山酒造」) */
@@ -62,7 +88,7 @@ export function guardFields(fields = {}, text = '', places = []) {
   if (out.datetimeIso && ambiguousClock(text)) {
     notes.push('datetimeIso: 午前/午後が不明なため取り消し');
     out.datetimeIso = null;
-    out.datetimeText = out.datetimeText ?? norm(text).match(/[^\s、。]*\d{1,2}\s*時[^\s、。]*/)?.[0] ?? null;
+    out.datetimeText = out.datetimeText ?? clockPhrase(text);
   }
   return { fields: out, notes };
 }
