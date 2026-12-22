@@ -1,0 +1,209 @@
+{
+  "_note": "【評価用】実装・AIへの指示文・地名の別表記を調整するときに、この文を見て合わせないでください(合わせると一般の精度が分からなくなります)。間違いの種類は調整用の新しい文で再現してから直します。文は開発時に作った架空のもので、実際の高齢の方の発話ではありません。基準日時は 2026-10-31(土)12:00 日本時間。",
+  "now": "2026-10-31T12:00:00+09:00",
+  "cases": [
+    {
+      "category": "基本",
+      "text": "加藤です。明後日の午前10時に、三川から津川病院までお願いします",
+      "expect": {
+        "name": "加藤",
+        "origin": "三川",
+        "destination": "津川病院",
+        "datetimeIso": "2026-11-02T10:00:00+09:00"
+      }
+    },
+    {
+      "category": "基本",
+      "text": "吉田と申します。11月4日の午後4時に、津川病院から上川の自宅までお願いできますか",
+      "expect": {
+        "name": "吉田",
+        "origin": "津川病院",
+        "destination": "上川",
+        "datetimeIso": "2026-11-04T16:00:00+09:00"
+      }
+    },
+    {
+      "category": "基本",
+      "text": "観光の者です。松本といいます。今日の午後3時に麒麟山酒造から津川駅まで乗りたいです",
+      "expect": {
+        "name": "松本",
+        "origin": "麒麟山酒造",
+        "destination": "津川駅",
+        "datetimeIso": "2026-10-31T15:00:00+09:00"
+      }
+    },
+    {
+      "category": "一部だけ",
+      "text": "津川病院までお願いします",
+      "expect": {
+        "name": null,
+        "origin": null,
+        "destination": "津川病院",
+        "datetimeIso": null
+      }
+    },
+    {
+      "category": "一部だけ",
+      "text": "井上です",
+      "expect": {
+        "name": "井上",
+        "origin": null,
+        "destination": null,
+        "datetimeIso": null
+      }
+    },
+    {
+      "category": "一部だけ",
+      "text": "明日の午後1時半に乗りたいんですけど",
+      "expect": {
+        "name": null,
+        "origin": null,
+        "destination": null,
+        "datetimeIso": "2026-11-01T13:30:00+09:00"
+      }
+    },
+    {
+      "category": "間投詞",
+      "text": "えーとですね、あの、木村と言いますけども、うーんと、明日の夕方4時にですね、鹿瀬から、えー、津川駅まで",
+      "expect": {
+        "name": "木村",
+        "origin": "鹿瀬",
+        "destination": "津川駅",
+        "datetimeIso": "2026-11-01T16:00:00+09:00"
+      }
+    },
+    {
+      "category": "間投詞",
+      "text": "もしもし、あー、聞こえますか。林です。その、明日の朝7時半にね、室谷からね、津川駅まで",
+      "expect": {
+        "name": "林",
+        "origin": "室谷",
+        "destination": "津川駅",
+        "datetimeIso": "2026-11-01T07:30:00+09:00"
+      }
+    },
+    {
+      "category": "言い直し",
+      "text": "清水です。明日、いや明後日の午前9時に、上川から津川病院までお願いします",
+      "expect": {
+        "name": "清水",
+        "origin": "上川",
+        "destination": "津川病院",
+        "datetimeIso": "2026-11-02T09:00:00+09:00"
+      }
+    },
+    {
+      "category": "言い直し",
+      "text": "山口です。明日の午後2時に、三川から津川駅、あ、ごめんなさい、津川病院まで",
+      "expect": {
+        "name": "山口",
+        "origin": "三川",
+        "destination": "津川病院",
+        "datetimeIso": "2026-11-01T14:00:00+09:00"
+      }
+    },
+    {
+      "category": "言い直し",
+      "text": "森です。今日の15時、いや、16時に津川駅から麒麟山酒造までお願いします",
+      "expect": {
+        "name": "森",
+        "origin": "津川駅",
+        "destination": "麒麟山酒造",
+        "datetimeIso": "2026-10-31T16:00:00+09:00"
+      }
+    },
+    {
+      "category": "方言",
+      "text": "池田らろも、明日の朝9時に鹿瀬の家から津川病院まで乗せてってくんねかね",
+      "expect": {
+        "name": "池田",
+        "origin": "鹿瀬",
+        "destination": "津川病院",
+        "datetimeIso": "2026-11-01T09:00:00+09:00"
+      }
+    },
+    {
+      "category": "方言",
+      "text": "橋本だがね、あさっての午後2時に津川病院から室谷まで帰りてんだわ",
+      "expect": {
+        "name": "橋本",
+        "origin": "津川病院",
+        "destination": "室谷",
+        "datetimeIso": "2026-11-02T14:00:00+09:00"
+      }
+    },
+    {
+      "category": "数字の言い方",
+      "text": "阿部です。明日の午後三時半に、津川駅から上川まで",
+      "expect": {
+        "name": "阿部",
+        "origin": "津川駅",
+        "destination": "上川",
+        "datetimeIso": "2026-11-01T15:30:00+09:00"
+      }
+    },
+    {
+      "category": "数字の言い方",
+      "text": "石川です。明日の二時に、三川から津川病院までお願いします",
+      "expect": {
+        "name": "石川",
+        "origin": "三川",
+        "destination": "津川病院",
+        "datetimeIso": null
+      },
+      "_comment": "午前か午後か不明"
+    },
+    {
+      "category": "数字の言い方",
+      "text": "前田です。十一月三日の午前九時に、鹿瀬から津川病院まで",
+      "expect": {
+        "name": "前田",
+        "origin": "鹿瀬",
+        "destination": "津川病院",
+        "datetimeIso": "2026-11-03T09:00:00+09:00"
+      }
+    },
+    {
+      "category": "かな表記",
+      "text": "藤田です。明日の午前10時に、むろやからつがわえきまで",
+      "expect": {
+        "name": "藤田",
+        "origin": "室谷",
+        "destination": "津川駅",
+        "datetimeIso": "2026-11-01T10:00:00+09:00"
+      }
+    },
+    {
+      "category": "聞き違い",
+      "text": "小川です。明日の午前11時に、美川から津川病院まで",
+      "expect": {
+        "name": "小川",
+        "origin": "三川",
+        "destination": "津川病院",
+        "datetimeIso": "2026-11-01T11:00:00+09:00"
+      },
+      "_comment": "「みかわ」の同音の別表記"
+    },
+    {
+      "category": "あいまい",
+      "text": "岡田です。明日の午前9時に、家から病院までお願いします",
+      "expect": {
+        "name": "岡田",
+        "origin": null,
+        "destination": null,
+        "datetimeIso": "2026-11-01T09:00:00+09:00"
+      },
+      "_comment": "「家」「病院」だけでは決められない"
+    },
+    {
+      "category": "住所",
+      "text": "長谷川です。明日の午前10時に、阿賀町上川234番地から津川病院まで",
+      "expect": {
+        "name": "長谷川",
+        "origin": "上川234番地",
+        "destination": "津川病院",
+        "datetimeIso": "2026-11-01T10:00:00+09:00"
+      }
+    }
+  ]
+}

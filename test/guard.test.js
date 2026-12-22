@@ -87,3 +87,32 @@ test('住所は kind=address。含まれる地区名は place に入り、住所
   // 住所はガードで取り消されない
   assert.equal(guardFields({ origin: '津川1234番地' }, '津川1234番地の自宅から', real).fields.origin, '津川1234番地');
 });
+
+test('漢数字・ひらがなの時刻も、午前/午後が不明なら確定させない', () => {
+  const iso = '2026-11-01T10:00:00+09:00';
+  for (const t of ['明日の十時に', '明日の十一時半', '明日の三時に', '明日のじゅうじに', '明日のじゅういちじ', '明日のくじに', '明日のよじに', '明日の１０時に']) {
+    const r = g({ datetimeIso: iso, datetimeText: t }, t);
+    assert.equal(r.fields.datetimeIso, null, t);
+    assert.equal(r.fields.datetimeText, t);
+  }
+});
+
+test('漢数字・ひらがなでも、午前/午後か24時間表記が分かれば残す', () => {
+  const iso = '2026-11-01T14:00:00+09:00';
+  for (const t of ['明日の十四時に', '明日の二十時に', '明日のじゅうよじに', '明日のにじゅうじに', '明日の午後三時', '明日のごご三時', '明日の夕方ごじ']) {
+    assert.equal(g({ datetimeIso: iso }, t).fields.datetimeIso, iso, t);
+  }
+});
+
+test('時刻ではない「時」や「じ」は、午前/午後の確認に使わない', () => {
+  const iso = '2026-11-01T14:00:00+09:00';
+  for (const t of ['十時間くらい先', '3時間後', 'くじらの前から', 'さんじゅう分後', 'にじゅう日の件']) {
+    assert.equal(g({ datetimeIso: iso }, t).fields.datetimeIso, iso, t);
+  }
+});
+
+test('時刻を言い直したときは、最後の時刻で判断する', () => {
+  const iso = '2026-11-01T15:00:00+09:00';
+  assert.equal(g({ datetimeIso: iso }, '明日の10時、いや、15時に').fields.datetimeIso, iso);
+  assert.equal(g({ datetimeIso: iso }, '明日の15時、いや、十時に').fields.datetimeIso, null);
+});

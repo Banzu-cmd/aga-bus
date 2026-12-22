@@ -59,10 +59,15 @@ node server/index.js
 
 ```
 npm run eval
+npm run eval -- holdout
 ```
 
-`eval/cases.json` の文を実際のGeminiに読ませ、氏名・出発地・目的地・日時が合っている割合を出します。
-実際の高齢の方の言い回しを集めて `cases.json` に足すほど、提案書の根拠が強くなります。
+実際のAIに文を読ませ、項目別・種類別の正答率と、間違いの一覧を出します。間違いは「取れず→聞き返し」と「違う値」に分けます(後者のほうが、誤った予約につながりやすい)。
+
+- `eval/cases.json`(調整用・24文): AIへの指示文や補正を直すときに使います。
+- `eval/holdout.json`(評価用・20文): 測るためだけに使います。**この文を見て実装を合わせないでください。** 間違いが出たら、同じ種類の新しい文を調整用に足してから直します。
+- `npm run eval -- holdout --save-baseline` で結果を `eval/baseline.json` に保存します。次からは、正答率が下がると知らせて終了コード1で終わります。
+- 文は開発時に作った架空のものです。実際の高齢の方の発話での精度は、まだ測っていません。
 
 ## 6. 地名リスト
 
@@ -81,10 +86,14 @@ npm test
 ```
 server/engine.js   会話の流れ(聞き取り→不足を聞き返す→確認→保存)
 server/llm.js      Gemini呼び出し(抽出だけをさせる)/ 簡易版
+server/guard.js    AIの決めつけの取り消し、午前・午後の確認
+server/restart.js  「最初からやり直す」の聞き分け
 server/places.js   地名リストとの照合・読み上げ用の置き換え
 server/pricing.js  使用量と費用の集計
 server/store.js    予約の保存(data/bookings.jsonl)とCSV
 web/               ブラウザ画面(ビルド不要)
+eval/              抽出の正確さの測定
+docs/accessibility-check.md  画面の読みやすさ・操作しやすさの点検結果
 ```
 
 ## まだ確認できていないこと
