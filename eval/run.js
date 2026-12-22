@@ -1,79 +1,88 @@
-// 抽出の正確さを、実際のGemini APIで測るスクリプト。
-//   使い方:  npm run eval      (GEMINI_API_KEY が必要。.env に書いておけます)
+// 抽出の正確さを、実際のAIで測るスクリプト(APIキーが必要)。
+//   npm run eval                              調整用の文(cases.json)
+//   npm run eval -- holdout                   評価用の文(holdout.json)。実装の調整には使わない
+//   npm run eval -- holdout --save-baseline   結果を基準値として eval/baseline.json に保存
+// 基準値より正答率が下がったとき、または通信に失敗した文があるときは、終了コード1で終わる。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createExtractorFromEnv } from '../server/llm.js';
 import { loadPlaces } from '../server/places.js';
-import { guardFields } from '../server/guard.js';
+import { evaluate, summarize, compareBaseline } from './evaluate.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const { now: nowStr, cases } = JSON.parse(fs.readFileSync(path.join(__dirname, 'cases.json'), 'utf8'));
-const llm = createExtractorFromEnv();
-if (llm.mock) {
-  console.error('APIキーが設定されていません(.env に GEMINI_API_KEY か GROQ_API_KEY を書いてください)');
+const dir = path.dirname(fileURLToPath(import.meta.url));
+const readJson = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+const LABEL = { name: '氏名', origin: '出発地', destination: '目的地', datetimeIso: '日時', overall: '全体' };
+const SETS = { tuning: ['cases.json', '調整用'], holdout: ['holdout.json', '評価用'] };
+
+const args = process.argv.slice(2);
+const save = args.includes('--save-baseline');
+const set = args.find((a) => !a.startsWith('--')) ?? 'tuning';
+if (!Object.hasOwn(SETS, set)) {
+  console.error('文の種類は tuning(調整用)か holdout(評価用)を指定してください');
   process.exit(1);
 }
-const extractor = llm.extractor;
-const model = llm.label;
-const places = loadPlaces();
-const now = new Date(nowStr);
-// Groq無料枠は1分あたりのトークン数に上限があるため、既定で間隔をあける(EVAL_DELAY_MS で変更可)
-const delayMs = Number(process.env.EVAL_DELAY_MS ?? (llm.provider === 'groq' ? 7000 : 0));
-const sleep = (n) => new Promise((r) => setTimeout(r, n));
-
-const sameInstant = (a, b) => (a == null || b == null ? a == b : Date.parse(a) === Date.parse(b));
-const contains = (got, want) => (want == null ? got == null : typeof got === 'string' && got.includes(want));
-
-let fieldOk = 0;
-let fieldTotal = 0;
-let caseOk = 0;
-let inTok = 0;
-let outTok = 0;
-let ms = 0;
-
-let first = true;
-for (const c of cases) {
-  if (!first && delayMs) await sleep(delayMs);
-  first = false;
-  let ex;
-  const t0 = Date.now();
-  process.stdout.write(`… 実行中: ${c.text.slice(0, 30)}`);
-  try {
-    ex = await extractor({ text: c.text, slots: {}, phase: 'collecting', now, places });
-  } catch (e) {
-    process.stdout.write('\r\x1b[K');
-    console.log(`✗ 呼び出し失敗(${((Date.now() - t0) / 1000).toFixed(1)}秒): ${c.text}\n   ${e.message}`);
-    fieldTotal += 4;
-    continue;
-  }
-  process.stdout.write('\r\x1b[K');
-  const raw = ex.fields;
-  const { fields: f, notes } = guardFields(raw, c.text, places); // 本番と同じ安全装置を通した結果で判定
-  const checks = {
-    name: contains(f.name, c.expect.name),
-    origin: contains(f.origin, c.expect.origin),
-    destination: contains(f.destination, c.expect.destination),
-    datetimeIso: sameInstant(f.datetimeIso, c.expect.datetimeIso),
-  };
-  const ok = Object.values(checks).filter(Boolean).length;
-  fieldOk += ok;
-  fieldTotal += 4;
-  if (ok === 4) caseOk++;
-  inTok += ex.usage.inputTokens;
-  outTok += ex.usage.outputTokens;
-  ms += ex.usage.latencyMs;
-  console.log(`${ok === 4 ? '○' : '✗'} (${(ex.usage.latencyMs / 1000).toFixed(1)}秒・考えたトークン${ex.usage.thoughtTokens ?? 0}・試行${ex.usage.attempts ?? 1}回) ${c.text}`);
-  for (const n of notes) console.log(`    (安全装置) ${n}`);
-  if (ok !== 4) {
-    for (const [k, v] of Object.entries(checks)) {
-      if (!v) console.log(`    ${k}: 期待=${JSON.stringify(c.expect[k])} 実際=${JSON.stringify(f[k])}`);
-    }
-  }
+const llm = createExtractorFromEnv();
+if (llm.mock) {
+  console.error('APIキーが設定されていません(環境変数 GROQ_API_KEY か GEMINI_API_KEY)');
+  process.exit(1);
 }
 
-console.log('\n==== 結果 ====');
-console.log(`モデル: ${model}`);
-console.log(`全項目が正解の文: ${caseOk} / ${cases.length}`);
-console.log(`項目ごとの正解率: ${fieldOk} / ${fieldTotal} (${((fieldOk / fieldTotal) * 100).toFixed(1)}%)`);
-console.log(`1回の抽出あたり平均: 入力${(inTok / cases.length).toFixed(0)} + 出力${(outTok / cases.length).toFixed(0)}トークン、${(ms / cases.length).toFixed(0)}ms`);
+const [file, setLabel] = SETS[set];
+const { now, cases } = readJson(file);
+// Groq無料枠は1分あたりのトークン数に上限があるため、既定で間隔をあける(EVAL_DELAY_MS で変更可)
+const delayMs = Number(process.env.EVAL_DELAY_MS ?? (llm.provider === 'groq' ? 7000 : 0));
+console.log(`${setLabel} ${cases.length}文 / ${llm.label} / 文の間隔 ${delayMs / 1000}秒\n`);
+
+const results = await evaluate({
+  cases,
+  extractor: llm.extractor,
+  now: new Date(now),
+  places: loadPlaces(),
+  beforeEach: (i) => (i && delayMs ? new Promise((r) => setTimeout(r, delayMs)) : undefined),
+  onResult: (r) => {
+    if (r.error) return console.log(`! 通信失敗 ${r.text}\n    ${r.error}`);
+    const ok = Object.values(r.score).every((v) => v === 'ok');
+    console.log(`${ok ? '○' : '✗'} (${(r.usage.latencyMs / 1000).toFixed(1)}秒) [${r.category}] ${r.text}`);
+    for (const n of r.notes) console.log(`    (補正) ${n}`);
+  },
+});
+
+const s = { model: llm.label, ...summarize(results) };
+const pct = (t) => (t.total ? `${t.ok} / ${t.total} (${((t.ok / t.total) * 100).toFixed(1)}%)` : '測定なし');
+console.log(`\n==== 結果: ${setLabel} ====`);
+console.log(`全項目が正解の文: ${pct(s.perfect)}`);
+console.log(`全体: ${pct(s.overall)}`);
+for (const [k, t] of Object.entries(s.fields)) console.log(`  ${LABEL[k]}: ${pct(t)}`);
+console.log('種類別:');
+for (const [k, t] of Object.entries(s.categories)) console.log(`  ${k}: ${pct(t)}`);
+
+console.log(`\n間違いの一覧(${s.mistakes.length}件):`);
+for (const m of s.mistakes) {
+  console.log(`  [${m.kind === 'missed' ? '取れず→聞き返し' : '違う値'}] ${LABEL[m.field]} 期待=${JSON.stringify(m.want)} 実際=${JSON.stringify(m.got)} | ${m.text}`);
+}
+const answered = results.filter((r) => r.usage);
+if (answered.length) {
+  const avg = (k) => (answered.reduce((a, r) => a + (r.usage[k] ?? 0), 0) / answered.length).toFixed(0);
+  console.log(`\n1回の抽出あたり平均: 入力${avg('inputTokens')} + 出力${avg('outputTokens')}トークン、${avg('latencyMs')}ms`);
+}
+
+if (s.failures.length) {
+  console.log(`\n通信に失敗した文が${s.failures.length}件あります(正答率には含めていません)。基準値との比較・保存は行いません。`);
+  process.exitCode = 1;
+} else {
+  const baseFile = path.join(dir, 'baseline.json');
+  const all = fs.existsSync(baseFile) ? readJson('baseline.json') : {};
+  const { comparable, dropped } = compareBaseline(s, all[set]);
+  if (save) {
+    const { model, textsHash, overall, perfect, fields } = s;
+    all[set] = { measuredAt: new Date().toISOString(), model, textsHash, overall, perfect, fields };
+    fs.writeFileSync(baseFile, JSON.stringify(all, null, 2) + '\n');
+    console.log('\n基準値として eval/baseline.json に保存しました。');
+  } else if (!comparable) {
+    console.log('\n比べられる基準値がありません(未保存か、文・モデルが変わっています)。');
+  } else if (dropped.length) {
+    console.log(`\n基準値より下がりました: ${dropped.map((k) => LABEL[k]).join('、')}`);
+    process.exitCode = 1;
+  } else console.log('\n基準値から下がっていません。');
+}
