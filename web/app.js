@@ -107,6 +107,7 @@ function applyChoice(c, label) {
   if (c.mode === 'mock') setBadge('', true);
   else setBadge(label || (c.mode === 'server' ? 'このパソコンのキー' : (c.provider === 'groq' ? 'Groq' : 'Gemini') + '(自分のキー)'), false);
   hideKeyScreen();
+  $('callBtn').focus(); // 入力画面が消えても、キーボードの現在位置を失わない
 }
 
 async function submitKey() {
@@ -286,6 +287,7 @@ function endCall() {
   if (hasTTS) speechSynthesis.cancel();
   if (typedResolve) typedResolve(null);
   setTyping(false);
+  if (document.activeElement === document.body) $('callBtn').focus(); // 入力欄が使えなくなり、現在位置が失われたとき
   $('callBtn').textContent = '電話をかける';
   $('callBtn').classList.remove('hangup');
   setStatus('待機中');

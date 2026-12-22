@@ -60,7 +60,9 @@
         <button id="callBtn" class="call">電話をかける</button>
         <div id="status" class="status" aria-live="polite">待機中</div>
       </div>
-      <div id="log" class="log" aria-live="polite"></div>
+      <p class="note">はじめから話し直したいときは、通話中に「最初からやり直す」と言ってください。</p>
+      <div id="log" class="log" role="log" aria-label="通話の内容" aria-live="polite" tabindex="0"></div>
+      <label for="typeInput" class="typelabel">文字で入力する</label>
       <form id="typeForm" class="typebox" autocomplete="off">
         <input id="typeInput" type="text" placeholder="マイクが使えないときは、ここに文字で入力" disabled />
         <button type="submit" disabled id="typeBtn">送信</button>
@@ -68,8 +70,8 @@
       <p id="micNote" class="note"></p>
       <div class="diag">
         <button type="button" id="diagBtn">マイクを診断する(通話の前に)</button>
-        <div id="meter"><div id="meterBar"></div></div>
-        <pre id="diagLog"></pre>
+        <div id="meter" aria-hidden="true"><div id="meterBar"></div></div>
+        <pre id="diagLog" role="log" aria-label="マイク診断の結果"></pre>
       </div>
     </section>
 
@@ -82,14 +84,14 @@
         </span>
       </div>
       <p id="sheetStatus" class="note"></p>
-      <div class="tablewrap">
+      <div class="tablewrap" role="region" aria-label="予約の一覧" tabindex="0">
         <table>
           <thead>
-            <tr><th>受付</th><th>氏名</th><th>出発地</th><th>目的地</th><th>希望日時</th><th>料金区分</th><th>運賃</th></tr>
+            <tr><th scope="col">受付</th><th scope="col">氏名</th><th scope="col">出発地</th><th scope="col">目的地</th><th scope="col">希望日時</th><th scope="col">料金区分</th><th scope="col">運賃</th></tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
-        <p id="empty" class="note">まだ予約はありません。左の「電話をかける」を押してください。</p>
+        <p id="empty" class="note">まだ予約はありません。「電話をかける」を押してください。</p>
       </div>
 
       <h2>この通話の使用量(提案書の費用計算用)</h2>

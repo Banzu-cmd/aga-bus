@@ -12,22 +12,22 @@
 - やり直しを繰り返しても上限で終わる → 作業3
 
 ## 作業1: 時刻の補正 — `server/guard.js`, `test/guard.test.js`
-- [ ] 失敗する試験: 十時・十一時・じゅうじ・くじ → 取り消し / 二十時・じゅうよじ・十時間・ごご三時 → 残す
-- [ ] `lastClock(text): { hour, text } | null` を作り、`ambiguousClock` で使う
-- [ ] 試験を通してコミット
+- [x] 失敗する試験: 十時・十一時・じゅうじ・くじ → 取り消し / 二十時・じゅうよじ・十時間・ごご三時 → 残す
+- [x] `lastClock(text): { hour, text } | null` を作り、`ambiguousClock` で使う
+- [x] 試験を通してコミット
 
 ## 作業2: 評価 — `eval/evaluate.js`, `eval/run.js`, `eval/cases.json`, `eval/holdout.json`, `test/eval.test.js`
-- [ ] 失敗する試験: 採点、項目別・種類別の集計、間違い一覧、通信失敗の扱い、基準値との比較、文の重複なし・合計30件以上
-- [ ] `scoreCase(fields, expect)`, `evaluate({ cases, extractor, now, places })`, `summarize(results)`, `compareBaseline(summary, base)` を作る
-- [ ] `npm run eval`(調整用)、`npm run eval -- holdout`(評価用)、`--save-baseline`
-- [ ] 試験を通してコミット
+- [x] 失敗する試験: 採点、項目別・種類別の集計、間違い一覧、通信失敗の扱い、基準値との比較、文の重複なし・合計30件以上
+- [x] `scoreCase(fields, expect)`, `evaluate({ cases, extractor, now, places })`, `summarize(results)`, `compareBaseline(summary, base)` を作る
+- [x] `npm run eval`(調整用)、`npm run eval -- holdout`(評価用)、`--save-baseline`
+- [x] 試験を通してコミット
 
 ## 作業3: 最初からやり直す — `server/engine.js`, `web/index.html`, `test/engine.test.js`
-- [ ] 失敗する試験: 収集中・確認中のどちらでも消える、AIを呼ばない、似た言葉で消えない、上限で終わる
-- [ ] `isRestartRequest(text): boolean` を作り、`turn()` でAIの前に判定する
-- [ ] 試験を通してコミット
+- [x] 失敗する試験: 収集中・確認中のどちらでも消える、AIを呼ばない、似た言葉で消えない、上限で終わる
+- [x] `isRestartRequest(text): boolean` を作り、`turn()` でAIの前に判定する
+- [x] 試験を通してコミット
 
 ## 作業4: アクセシビリティ — `docs/accessibility-check.md`, `web/*`
-- [ ] 実際の画面で A-2〜A-6 を測り、直す前の値を記録してコミット
-- [ ] 不合格を直し、同じ方法で測り直す。キーボード操作と拡大200%も確認する
-- [ ] README を更新し、試験を通してコミット
+- [x] 実際の画面で A-2〜A-6 を測り、直す前の値を記録してコミット
+- [x] 不合格を直し、同じ方法で測り直す。キーボード操作と拡大200%も確認する
+- [x] README を更新し、試験を通してコミット
