@@ -2,9 +2,14 @@ import { matchLocation, applyReadings } from './places.js';
 import { summarizeUsage } from './pricing.js';
 import { resolveFare } from './fares.js';
 import { guardFields } from './guard.js';
+import { isRestartRequest } from './restart.js';
 
 export const GREETING =
   'お電話ありがとうございます。阿賀町AIバスの予約ですね。お名前、出発地、目的地、ご希望の時間を教えてください。';
+
+const RESTART_MESSAGE =
+  'かしこまりました。最初からお伺いします。お名前、出発地、目的地、ご希望の時間を教えてください。';
+const emptySlots = () => ({ name: null, origin: null, destination: null, datetimeText: null, datetimeIso: null });
 
 const MAX_TURNS = 12;
 const MAX_UNCLEAR = 3;
@@ -67,7 +72,7 @@ export class ReservationSession {
     this.id = makeId ? makeId() : `S${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     this.startedAt = now();
     this.phase = 'collecting'; // collecting | confirming | done | failed
-    this.slots = { name: null, origin: null, destination: null, datetimeText: null, datetimeIso: null };
+    this.slots = emptySlots();
     this.log = [];
     this.llmCalls = [];
     this.turnCount = 0;
@@ -93,6 +98,7 @@ export class ReservationSession {
     this.log.push({ role: 'user', text: said });
 
     if (this.turnCount > MAX_TURNS) return this.#fail();
+    if (isRestartRequest(said)) return this.#restart();
 
     let ex;
     try {
@@ -125,6 +131,15 @@ export class ReservationSession {
   }
 
   // ---- 内部処理 ------------------------------------------------
+
+  /** 集めた内容を消して最初から聞く。無限に続かないよう、通話の回数と通信失敗の回数は戻さない */
+  #restart() {
+    this.slots = emptySlots();
+    this.phase = 'collecting';
+    this.unclear = 0;
+    this.pastDate = false;
+    return this.#say(RESTART_MESSAGE);
+  }
 
   /** 抽出結果をスロットへ反映。内容が変わったら true */
   #apply(f = {}) {
